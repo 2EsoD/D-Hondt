@@ -1,0 +1,797 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora D'Hondt</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f5f5f5;
+      color: #111;
+      padding: 30px 16px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    header h1 {
+      font-size: clamp(28px, 5vw, 46px);
+      letter-spacing: -2px;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: #666;
+      font-size: 15px;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid #e5e5e5;
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      font-size: 20px;
+      margin-bottom: 18px;
+    }
+
+    .settings {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+      color: #111;
+    }
+
+    input:focus {
+      outline: 2px solid #111;
+      outline-offset: 1px;
+    }
+
+    .party {
+      display: grid;
+      grid-template-columns: 1fr 160px 40px;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+
+    .remove {
+      height: 43px;
+      border: 1px solid #ddd;
+      background: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 20px;
+    }
+
+    .remove:hover {
+      background: #f0f0f0;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    .add-button {
+      width: 100%;
+      padding: 12px;
+      border: 1px dashed #aaa;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    .add-button:hover {
+      background: #f5f5f5;
+    }
+
+    .calculate {
+      width: 100%;
+      padding: 16px;
+      border: none;
+      border-radius: 9px;
+      background: #111;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+
+    .calculate:hover {
+      background: #333;
+    }
+
+    .results {
+      display: none;
+    }
+
+    .results.show {
+      display: block;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+
+    .summary-item {
+      background: #f7f7f7;
+      border: 1px solid #eee;
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .summary-item span {
+      display: block;
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+
+    .summary-item strong {
+      font-size: 25px;
+    }
+
+    .seat-list {
+      display: grid;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .seat-party {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .seat-party strong {
+      font-size: 14px;
+    }
+
+    .seat-party span {
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .bar {
+      grid-column: 1 / -1;
+      height: 12px;
+      background: #eee;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: #111;
+      border-radius: 20px;
+      transition: width 0.3s;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 500px;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 13px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+    }
+
+    th {
+      background: #f7f7f7;
+      font-size: 12px;
+      color: #555;
+    }
+
+    td:first-child, th:first-child {
+      text-align: left;
+      font-weight: bold;
+    }
+
+    .winner {
+      background: #111;
+      color: white;
+      font-weight: bold;
+      border-radius: 5px;
+    }
+
+    .winner-label {
+      display: inline-block;
+      background: #111;
+      color: white;
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: 11px;
+      margin-left: 5px;
+    }
+
+    .steps {
+      counter-reset: step;
+      display: grid;
+      gap: 15px;
+    }
+
+    .step {
+      padding: 16px;
+      border: 1px solid #eee;
+      border-radius: 9px;
+      background: #fafafa;
+    }
+
+    .step h3 {
+      font-size: 15px;
+      margin-bottom: 7px;
+    }
+
+    .step p {
+      color: #555;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .note {
+      font-size: 13px;
+      color: #777;
+      line-height: 1.6;
+      margin-top: 15px;
+    }
+
+    footer {
+      text-align: center;
+      color: #888;
+      font-size: 12px;
+      margin-top: 30px;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 20px 10px;
+      }
+
+      .card {
+        padding: 17px;
+      }
+
+      .settings {
+        grid-template-columns: 1fr;
+      }
+
+      .party {
+        grid-template-columns: 1fr 100px 36px;
+        gap: 7px;
+      }
+
+      .party input {
+        padding: 10px 7px;
+        font-size: 13px;
+      }
+
+      header h1 {
+        letter-spacing: -1px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <header>
+      <h1>Ley D'Hondt</h1>
+      <p>Calcula cómo se reparten los escaños entre partidos.</p>
+    </header>
+
+    <section class="card">
+      <h2>Configuración</h2>
+
+      <div class="settings">
+        <div>
+          <label for="seats">Número de escaños</label>
+          <input
+            type="number"
+            id="seats"
+            min="1"
+            max="500"
+            value="5"
+          >
+        </div>
+
+        <div>
+          <label for="threshold">Mínimo de votos (%)</label>
+          <input
+            type="number"
+            id="threshold"
+            min="0"
+            max="100"
+            step="0.1"
+            value="0"
+          >
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Partidos políticos</h2>
+
+      <div id="parties"></div>
+
+      <button class="add-button" id="addParty">
+        + Añadir partido
+      </button>
+
+      <button class="calculate" id="calculate">
+        Calcular escaños
+      </button>
+
+      <p class="note">
+        Introduce los votos de cada partido. El cálculo se actualizará
+        automáticamente al pulsar el botón.
+      </p>
+    </section>
+
+    <section class="card results" id="results">
+      <h2>Resultado del reparto</h2>
+
+      <div class="summary">
+        <div class="summary-item">
+          <span>Total de votos</span>
+          <strong id="totalVotes">0</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Escaños repartidos</span>
+          <strong id="seatsAssigned">0</strong>
+        </div>
+
+        <div class="summary-item">
+          <span>Partidos con escaños</span>
+          <strong id="partiesWithSeats">0</strong>
+        </div>
+      </div>
+
+      <h2>Escaños por partido</h2>
+      <div class="seat-list" id="seatList"></div>
+
+      <h2>Tabla de divisiones</h2>
+      <p class="note">
+        Los números en negro son los cocientes que han conseguido
+        un escaño.
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead id="tableHead"></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <h2 style="margin-top: 30px;">Cómo se ha calculado</h2>
+      <div class="steps" id="steps"></div>
+    </section>
+
+    <footer>
+      Calculadora educativa de la ley D'Hondt · HTML, CSS y JavaScript
+    </footer>
+
+  </div>
+
+  <script>
+    const partiesContainer = document.getElementById("parties");
+    const addButton = document.getElementById("addParty");
+    const calculateButton = document.getElementById("calculate");
+
+    let partyCounter = 0;
+
+    // Crear un partido
+    function addParty(name = "", votes = 0) {
+      partyCounter++;
+
+      const party = document.createElement("div");
+      party.className = "party";
+
+      party.innerHTML = `
+        <div>
+          <label>Nombre del partido</label>
+          <input
+            type="text"
+            class="party-name"
+            placeholder="Partido ${partyCounter}"
+            value="${name}"
+          >
+        </div>
+
+        <div>
+          <label>Votos</label>
+          <input
+            type="number"
+            class="party-votes"
+            min="0"
+            step="1"
+            value="${votes}"
+          >
+        </div>
+
+        <button class="remove" title="Eliminar partido">×</button>
+      `;
+
+      party.querySelector(".remove").addEventListener("click", () => {
+        party.remove();
+      });
+
+      partiesContainer.appendChild(party);
+    }
+
+    // Partidos iniciales de ejemplo
+    addParty("Partido A", 100000);
+    addParty("Partido B", 60000);
+    addParty("Partido C", 40000);
+
+    // Añadir partido
+    addButton.addEventListener("click", () => {
+      addParty();
+    });
+
+    // Obtener datos de los partidos
+    function getParties() {
+      const partyElements = document.querySelectorAll(".party");
+      const parties = [];
+
+      partyElements.forEach((element, index) => {
+        const nameInput = element.querySelector(".party-name");
+        const votesInput = element.querySelector(".party-votes");
+
+        const name = nameInput.value.trim() || `Partido ${index + 1}`;
+        const votes = Number(votesInput.value);
+
+        if (!Number.isInteger(votes) || votes < 0) {
+          throw new Error(
+            `Los votos de "${name}" deben ser un número entero positivo.`
+          );
+        }
+
+        parties.push({
+          name,
+          votes,
+          seats: 0,
+          quotients: []
+        });
+      });
+
+      return parties;
+    }
+
+    // Formatear números
+    function formatNumber(number) {
+      return number.toLocaleString("es-ES");
+    }
+
+    // Calcular la ley D'Hondt
+    function calculateDhondt(parties, totalSeats, threshold) {
+      const totalVotes = parties.reduce(
+        (sum, party) => sum + party.votes,
+        0
+      );
+
+      if (totalVotes === 0) {
+        throw new Error("Debes introducir votos para algún partido.");
+      }
+
+      // Aplicar mínimo electoral
+      const eligibleParties = parties.filter(party => {
+        const percentage = (party.votes / totalVotes) * 100;
+        return percentage >= threshold;
+      });
+
+      if (eligibleParties.length === 0) {
+        throw new Error(
+          "Ningún partido supera el mínimo de votos establecido."
+        );
+      }
+
+      const quotients = [];
+
+      // Crear todos los cocientes
+      eligibleParties.forEach(party => {
+        for (let divisor = 1; divisor <= totalSeats; divisor++) {
+          const quotient = party.votes / divisor;
+
+          const item = {
+            party,
+            divisor,
+            quotient
+          };
+
+          party.quotients.push(item);
+          quotients.push(item);
+        }
+      });
+
+      // Ordenar de mayor a menor
+      quotients.sort((a, b) => {
+        if (b.quotient !== a.quotient) {
+          return b.quotient - a.quotient;
+        }
+
+        // Desempate simplificado: más votos totales
+        return b.party.votes - a.party.votes;
+      });
+
+      // Seleccionar los cocientes ganadores
+      const winners = quotients.slice(0, totalSeats);
+
+      winners.forEach(item => {
+        item.party.seats++;
+        item.winner = true;
+      });
+
+      return {
+        totalVotes,
+        eligibleParties,
+        quotients,
+        winners
+      };
+    }
+
+    // Mostrar el resultado
+    function showResults(parties, result, totalSeats) {
+      const resultsSection = document.getElementById("results");
+      resultsSection.classList.add("show");
+
+      document.getElementById("totalVotes").textContent =
+        formatNumber(result.totalVotes);
+
+      document.getElementById("seatsAssigned").textContent =
+        result.winners.length;
+
+      const partiesWithSeats = parties.filter(
+        party => party.seats > 0
+      ).length;
+
+      document.getElementById("partiesWithSeats").textContent =
+        partiesWithSeats;
+
+      // Ordenar partidos por escaños
+      const sortedParties = [...parties].sort(
+        (a, b) => b.seats - a.seats || b.votes - a.votes
+      );
+
+      const seatList = document.getElementById("seatList");
+      seatList.innerHTML = "";
+
+      sortedParties.forEach(party => {
+        const percentage = totalSeats > 0
+          ? (party.seats / totalSeats) * 100
+          : 0;
+
+        const item = document.createElement("div");
+        item.className = "seat-party";
+
+        item.innerHTML = `
+          <strong>${escapeHTML(party.name)}</strong>
+          <span>${party.seats} escaños</span>
+
+          <div class="bar">
+            <div class="bar-fill" style="width: ${percentage}%"></div>
+          </div>
+        `;
+
+        seatList.appendChild(item);
+      });
+
+      // Tabla de cocientes
+      const tableHead = document.getElementById("tableHead");
+      const tableBody = document.getElementById("tableBody");
+
+      tableHead.innerHTML = "";
+      tableBody.innerHTML = "";
+
+      const headerRow = document.createElement("tr");
+
+      const nameHeader = document.createElement("th");
+      nameHeader.textContent = "Partido";
+      headerRow.appendChild(nameHeader);
+
+      for (let i = 1; i <= totalSeats; i++) {
+        const th = document.createElement("th");
+        th.textContent = `÷ ${i}`;
+        headerRow.appendChild(th);
+      }
+
+      tableHead.appendChild(headerRow);
+
+      parties.forEach(party => {
+        const row = document.createElement("tr");
+
+        const nameCell = document.createElement("td");
+        nameCell.textContent = party.name;
+        row.appendChild(nameCell);
+
+        for (let divisor = 1; divisor <= totalSeats; divisor++) {
+          const cell = document.createElement("td");
+
+          const quotient = party.votes / divisor;
+
+          cell.textContent = formatNumber(
+            Math.round(quotient * 100) / 100
+          );
+
+          const isWinner = result.winners.some(item =>
+            item.party === party && item.divisor === divisor
+          );
+
+          if (isWinner) {
+            cell.className = "winner";
+            cell.title = "Este cociente consigue un escaño";
+          }
+
+          row.appendChild(cell);
+        }
+
+        tableBody.appendChild(row);
+      });
+
+      // Explicación paso a paso
+      const steps = document.getElementById("steps");
+      steps.innerHTML = "";
+
+      const step1 = document.createElement("div");
+      step1.className = "step";
+      step1.innerHTML = `
+        <h3>1. Se cuentan los votos</h3>
+        <p>Se han contabilizado ${formatNumber(result.totalVotes)}
+        votos en total.</p>
+      `;
+      steps.appendChild(step1);
+
+      const step2 = document.createElement("div");
+      step2.className = "step";
+      step2.innerHTML = `
+        <h3>2. Se dividen los votos</h3>
+        <p>Los votos de cada partido se dividen entre 1, 2, 3, 4...
+        hasta el número total de escaños.</p>
+      `;
+      steps.appendChild(step2);
+
+      const step3 = document.createElement("div");
+      step3.className = "step";
+      step3.innerHTML = `
+        <h3>3. Se seleccionan los cocientes más altos</h3>
+        <p>Se eligen los ${totalSeats} resultados más altos de la tabla.
+        Cada resultado seleccionado da un escaño.</p>
+      `;
+      steps.appendChild(step3);
+
+      const step4 = document.createElement("div");
+      step4.className = "step";
+
+      const winnerText = result.winners.map((item, index) => {
+        return `${index + 1}. ${escapeHTML(item.party.name)}
+        ( ${formatNumber(item.party.votes)} ÷ ${item.divisor}
+        = ${formatNumber(Math.round(item.quotient * 100) / 100)} )`;
+      }).join("<br>");
+
+      step4.innerHTML = `
+        <h3>4. Los cocientes ganadores</h3>
+        <p>${winnerText}</p>
+      `;
+
+      steps.appendChild(step4);
+    }
+
+    // Evitar que los nombres introducidos puedan insertar HTML
+    function escapeHTML(text) {
+      return String(text).replace(/[&<>"']/g, character => {
+        const entities = {
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;"
+        };
+
+        return entities[character];
+      });
+    }
+
+    // Botón de cálculo
+    calculateButton.addEventListener("click", () => {
+      try {
+        const totalSeats = Number(
+          document.getElementById("seats").value
+        );
+
+        const threshold = Number(
+          document.getElementById("threshold").value
+        );
+
+        if (
+          !Number.isInteger(totalSeats) ||
+          totalSeats < 1 ||
+          totalSeats > 500
+        ) {
+          throw new Error(
+            "El número de escaños debe estar entre 1 y 500."
+          );
+        }
+
+        if (
+          !Number.isFinite(threshold) ||
+          threshold < 0 ||
+          threshold > 100
+        ) {
+          throw new Error(
+            "El mínimo de votos debe estar entre 0 y 100."
+          );
+        }
+
+        const parties = getParties();
+
+        if (parties.length === 0) {
+          throw new Error("Añade al menos un partido político.");
+        }
+
+        const result = calculateDhondt(
+          parties,
+          totalSeats,
+          threshold
+        );
+
+        showResults(parties, result, totalSeats);
+
+      } catch (error) {
+        alert(error.message);
+      }
+    });
+  </script>
+</body>
+</html>
